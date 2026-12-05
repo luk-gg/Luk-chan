@@ -136,19 +136,27 @@ class LeaderboardDatabase:
         offset: int = 0,
         month: str | None = None,
     ) -> list[_LeaderboardRankedEntry]:
+        collection = self._view
+        query: dict[str, Any] = {}
         if _type == "month":
             month = month or datetime_now().strftime("%Y-%m")
             monthly_messages = f"monthly.{month}.message"
             query = {monthly_messages: {"$gt": 0}}
             sort = [(monthly_messages, -1), ("user_id", 1)]
+        elif _type in ("account_age", "server_age"):
+            collection = self._db
+            field = (
+                "discord_account_date" if _type == "account_age" else "server_join_date"
+            )
+            query = {field: {"$type": "date"}}
+            sort = [(field, 1), ("user_id", 1)]
         else:
             sort_key = "rank_message" if _type == "messages" else "rank_char"
-            query = {}
             sort = [(sort_key, 1), ("user_id", 1)]
 
         return [
             _LeaderboardRankedEntry(**entry)
-            for entry in await self._view.find(
+            for entry in await collection.find(
                 query,
                 sort=sort,
                 limit=limit,

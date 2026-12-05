@@ -215,4 +215,10 @@ ROLE_MAPPING: dict[str, _RoleMapping] = {
     },
 }
 
-type LeaderboardRankingType = Literal["messages", "characters", "month"]
+type LeaderboardRankingType = Literal[
+    "messages",
+    "characters",
+    "month",
+    "account_age",
+    "server_age",
+]

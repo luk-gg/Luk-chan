@@ -89,7 +89,7 @@ class LeaderboardCog(commands.Cog):
         description="Shows the top users in the message leaderboard.",
     )
     @app_commands.describe(
-        _type="Rank by total messages, total characters, or this month's messages.",
+        _type="Rank by messages, characters, monthly messages, account age, or tenure.",
     )
     @app_commands.rename(_type="type")
     async def leaderboard_top(

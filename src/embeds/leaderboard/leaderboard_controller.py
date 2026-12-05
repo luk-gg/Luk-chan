@@ -22,20 +22,33 @@ class LeaderboardEmbedController:
         month: str,
     ) -> Embed:
         title = f"Leaderboard by {ranking_type}"
-        unit: str = ranking_type
         if ranking_type == "month":
             title = f"Monthly leaderboard ({month})"
-            unit = "messages"
+        elif ranking_type == "account_age":
+            title = "Leaderboard by Discord account age"
+        elif ranking_type == "server_age":
+            title = "Leaderboard by time in the server"
 
+        today = datetime_now().date()
         lines: list[str] = []
         for position, user in enumerate(users, start=first_position):
             if ranking_type == "month":
-                value = user.monthly[month].message
+                value = f"{user.monthly[month].message:,} messages"
+            elif ranking_type in ("account_age", "server_age"):
+                since = (
+                    user.discord_account_date
+                    if ranking_type == "account_age"
+                    else user.server_join_date
+                )
+                value = (
+                    LeaderboardEmbedController._format_age(since.date(), today)
+                    if since is not None
+                    else "Unknown"
+                )
             else:
-                value = user.message if ranking_type == "messages" else user.char
-            lines.append(
-                f"**{position}.** <@{user.user_id}> - {value:,} {unit}",
-            )
+                total = user.message if ranking_type == "messages" else user.char
+                value = f"{total:,} {ranking_type}"
+            lines.append(f"**{position}.** <@{user.user_id}> - {value}")
 
         embed = Embed(
             title=title,
@@ -58,7 +71,7 @@ class LeaderboardEmbedController:
         joined_at = user_data.server_join_date
         created_at = user_data.discord_account_date or user.created_at
         join_date = "Unknown"
-        account_age = LeaderboardEmbedController._format_account_age(
+        account_age = LeaderboardEmbedController._format_age(
             created_at.date(),
             now.date(),
         )
@@ -90,13 +103,13 @@ class LeaderboardEmbedController:
         return f" (#{rank:,})" if rank else ""
 
     @staticmethod
-    def _format_account_age(created_on: date, today: date) -> str:
-        years = today.year - created_on.year
-        day_offset = timedelta(days=created_on.day - 1)
-        anniversary = date(today.year, created_on.month, 1) + day_offset
+    def _format_age(since: date, today: date) -> str:
+        years = today.year - since.year
+        day_offset = timedelta(days=since.day - 1)
+        anniversary = date(today.year, since.month, 1) + day_offset
         if anniversary > today:
             years -= 1
-            anniversary = date(today.year - 1, created_on.month, 1) + day_offset
+            anniversary = date(today.year - 1, since.month, 1) + day_offset
 
         days = (today - anniversary).days
         day_text = f"{days} {'day' if days == 1 else 'days'}"
