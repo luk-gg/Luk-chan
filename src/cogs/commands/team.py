@@ -10,6 +10,7 @@ from discord.ext import commands
 
 from src._colors import LukColors
 from src._constants import TeamPreset
+from src._settings import config
 from src.components.team.create_group import (
     CreateGroupModal,
     GroupView,
@@ -77,9 +78,10 @@ class TeamCog(commands.Cog):
         if (
             interaction.user.id != controller.data.owner.id
             and not message.channel.permissions_for(interaction.user).administrator
+            and not interaction.user.get_role(config.GUILD_STAFF_ROLE_ID)
         ):
             await interaction.followup.send(
-                "You are not the owner of this group nor an administrator.",
+                "You are not the owner of this group nor staff.",
             )
             return
 
@@ -125,9 +127,10 @@ class TeamCog(commands.Cog):
         if (
             interaction.user.id != controller.data.owner.id
             and not message.channel.permissions_for(interaction.user).administrator
+            and not interaction.user.get_role(config.GUILD_STAFF_ROLE_ID)
         ):
             await interaction.followup.send(
-                "You are not the owner of this group nor an administrator.",
+                "You are not the owner of this group nor staff.",
             )
             return
 
@@ -159,9 +162,10 @@ class TeamCog(commands.Cog):
         if (
             interaction.user.id != controller.data.owner.id
             and not message.channel.permissions_for(interaction.user).administrator
+            and not interaction.user.get_role(config.GUILD_STAFF_ROLE_ID)
         ):
             await interaction.followup.send(
-                "You are not the owner of this group nor an administrator.",
+                "You are not the owner of this group nor staff.",
             )
             return
 

@@ -15,6 +15,7 @@ class _Settings(BaseSettings):
     API_URL: str = "https://api.luk.gg"
 
     GUILD_ID: int = 862600196704829440
+    GUILD_STAFF_ROLE_ID: int = 862605466152337418
     BPSR_GROUP_CHANNEL_ID: int = 1447796900387491904
 
     MONGO_URI: str
