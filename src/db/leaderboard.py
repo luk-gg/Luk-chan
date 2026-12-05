@@ -48,19 +48,34 @@ class LeaderboardDatabase:
         user_id: str,
         message: str,
         date: datetime,
+        *,
+        server_join_date: datetime | None = None,
+        discord_account_date: datetime | None = None,
     ) -> None:
+        month = date.strftime("%Y-%m")
+        characters = len(message.strip())
+        increments = {
+            "message": 1,
+            "char": characters,
+            f"monthly.{month}.message": 1,
+            f"monthly.{month}.char": characters,
+        }
+        fields: dict[str, Any] = {
+            field: {"$add": [{"$ifNull": [f"${field}", 0]}, amount]}
+            for field, amount in increments.items()
+        }
+        if server_join_date is not None:
+            fields["server_join_date"] = {
+                "$ifNull": ["$server_join_date", server_join_date],
+            }
+        if discord_account_date is not None:
+            fields["discord_account_date"] = {
+                "$ifNull": ["$discord_account_date", discord_account_date],
+            }
+
         await self._db.update_one(
             {"user_id": user_id},
-            {
-                "$inc": {
-                    "message": 1,
-                    "char": len(message.strip()),
-                    f"monthly.{date.strftime('%Y-%m')}.message": 1,
-                    f"monthly.{date.strftime('%Y-%m')}.char": len(
-                        message.strip(),
-                    ),
-                },
-            },
+            [{"$set": fields}],
             upsert=True,
         )
 

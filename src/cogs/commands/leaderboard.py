@@ -31,7 +31,8 @@ class LeaderboardCog(commands.Cog):
 
     @commands.Cog.listener("on_message")
     async def on_message(self, message: Message) -> None:
-        if message.author.bot or (
+        author = message.author
+        if author.bot or (
             not message.content
             or message.content.isspace()
             or message.content.startswith(("!", "/", "?"))
@@ -39,10 +40,17 @@ class LeaderboardCog(commands.Cog):
         ):
             return
 
+        joined_at = (
+            author.joined_at
+            if isinstance(author, Member) and author.guild.id == config.GUILD_ID
+            else None
+        )
         await self.leaderboard_db.update_user(
-            user_id=str(message.author.id),
+            user_id=str(author.id),
             message=utils.remove_markdown(message.clean_content).strip(),
             date=message.created_at,
+            server_join_date=joined_at,
+            discord_account_date=author.created_at,
         )
 
     @leaderboard_group.command(

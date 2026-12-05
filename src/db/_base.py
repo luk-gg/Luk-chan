@@ -72,7 +72,7 @@ class Database:
     async def update_one(
         self,
         query: dict[str, Any],
-        update: dict[str, Any],
+        update: dict[str, Any] | list[dict[str, Any]],
         *,
         upsert: bool = False,
     ) -> None:
