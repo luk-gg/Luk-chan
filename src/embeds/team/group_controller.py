@@ -1,6 +1,7 @@
 import base64
 import zlib
 from datetime import datetime
+from typing import Annotated
 
 from cachetools import TTLCache
 from discord import Embed, Member, PartialEmoji, User
@@ -10,19 +11,42 @@ from pydantic import BaseModel, field_validator
 from src._colors import LukColors
 from src._emojis import LukEmojis
 
-_INTERNAL_CACHE: TTLCache[int, "GroupEmbedController"] = TTLCache(
+_INTERNAL_CACHE = TTLCache[
+    int,
+    "GroupEmbedController",
+](
     maxsize=1024,
     ttl=60 * 60 * 3,
 )
+
+
+_BattleImagine = Annotated[int | None, "battle_imagine"]
 
 
 class _GroupUser(BaseModel):
     id: int
     role: str
     help: bool = False
-    airona: int | None = None
-    tina: int | None = None
-    basilisk: int | None = None
+    airona: _BattleImagine = None
+    tina: _BattleImagine = None
+    basilisk: _BattleImagine = None
+    kartgriff: _BattleImagine = None
+
+    def format_imagines(
+        self,
+        *,
+        abbreviated: bool = False,
+        separator: str = " ",
+    ) -> str:
+        imagines: list[str] = []
+        for name, field in type(self).model_fields.items():
+            if (
+                "battle_imagine" in field.metadata
+                and (stars := getattr(self, name)) is not None
+            ):
+                label = name[0].upper() if abbreviated else name.title()
+                imagines.append(f"{label} {stars}★")
+        return separator.join(imagines)
 
 
 class _GroupOwner(BaseModel):
@@ -52,34 +76,6 @@ class _GroupData(BaseModel):
         if (isinstance(v, str) and v.lower() == "inf") or v is None:
             return float("inf")
         return float(v)
-
-
-IMAGINE_EMOJIS = {
-    "airona": [
-        LukEmojis.airona,
-        LukEmojis.airona_angry,
-        LukEmojis.airona3,
-        LukEmojis.airona_grin,
-        LukEmojis.airona_laugh,
-        LukEmojis.airona_wauw,
-    ],
-    "tina": [
-        LukEmojis.tina,
-        LukEmojis.tina_smile,
-        LukEmojis.tina_wink,
-        LukEmojis.tina_grin,
-        LukEmojis.tina_laugh,
-        LukEmojis.tina_wauw,
-    ],
-    "basilisk": [
-        LukEmojis.airona,
-        LukEmojis.airona_angry,
-        LukEmojis.airona3,
-        LukEmojis.airona_grin,
-        LukEmojis.airona_laugh,
-        LukEmojis.airona_wauw,
-    ],
-}
 
 
 class GroupEmbedController:
@@ -195,19 +191,18 @@ class GroupEmbedController:
         members.sort(key=lambda m: m.help)
 
         return "\n".join(
-            (
-                f"{member.role} <@{member.id}> "
-                f"{'' if (member.airona is None) else f'A {member.airona}★'} "
-                f"{'' if (member.tina is None) else f'T {member.tina}★'} "
-                f"{'' if (member.basilisk is None) else f'B {member.basilisk}★'} "
-                f"{LukEmojis.lukchan_wow if member.help else ''} "
-                f"{
+            " ".join(
+                filter(
+                    None,
                     (
-                        LukEmojis.alert
-                        if index >= (limit or float('inf')) and not member.help
-                        else ''
-                    )
-                }"
+                        f"{member.role} <@{member.id}>",
+                        member.format_imagines(abbreviated=True),
+                        str(LukEmojis.lukchan_wow) if member.help else "",
+                        str(LukEmojis.alert)
+                        if index >= (limit or float("inf")) and not member.help
+                        else "",
+                    ),
+                ),
             )
             for index, member in enumerate(members)
         )
@@ -313,22 +308,17 @@ class GroupEmbedController:
     def set_imagine(
         self,
         member: Member | User,
-        airona: int | None = None,
-        tina: int | None = None,
-        basilisk: int | None = None,
+        **imagines: int | None,
     ) -> None:
-        for users_list in [
-            self.data.dps_members,
-            self.data.healer_members,
-            self.data.tank_members,
-        ]:
-            for user in users_list:
-                if user.id == member.id:
-                    user.airona = airona
-                    user.tina = tina
-                    user.basilisk = basilisk
-                    self._embed = None
-                    return
+        user = self.find_member(member)
+        if user is None:
+            return
+
+        for name, stars in imagines.items():
+            field = type(user).model_fields.get(name)
+            if field is not None and "battle_imagine" in field.metadata:
+                setattr(user, name, stars)
+        self._embed = None
 
     def generate_list(self, caller: User | Member | None = None) -> str:
         lines: list[str] = []
@@ -348,11 +338,16 @@ class GroupEmbedController:
             else:
                 for index, member in enumerate(members):
                     member_list.append(
-                        f"{index + 1}. {member.role} <@{member.id}> "
-                        f"{'' if (member.airona is None) else f'Airona {member.airona}★'} "  # noqa: E501
-                        f"{'' if (member.tina is None) else f'Tina {member.tina}★'} "
-                        f"{'' if (member.basilisk is None) else f'Basilisk {member.basilisk}★'} "  # noqa: E501
-                        f"{LukEmojis.lukchan_wow if member.help else ''}",
+                        " ".join(
+                            filter(
+                                None,
+                                (
+                                    f"{index + 1}. {member.role} <@{member.id}>",
+                                    member.format_imagines(),
+                                    str(LukEmojis.lukchan_wow) if member.help else "",
+                                ),
+                            ),
+                        ),
                     )
             lines.append(f"{title}\n" + "\n".join(member_list))
 

@@ -2,6 +2,10 @@ from enum import StrEnum
 from typing import Literal, TypedDict
 from zoneinfo import ZoneInfo
 
+from discord import PartialEmoji
+
+from src._emojis import LukEmojis
+
 
 class TeamPreset(StrEnum):
     BPSR5 = "bpsr-5"
@@ -105,4 +109,108 @@ TIMEZONES: dict[Timezones | str, ZoneInfo] = {
     # Oceania
     "AEST": ZoneInfo("Australia/Sydney"),  # Australian Eastern Standard Time (UTC+10)
     "NZST": ZoneInfo("Pacific/Auckland"),  # New Zealand Standard Time (UTC+12)
+}
+
+IMAGINE_EMOJIS = {
+    "airona": [
+        LukEmojis.airona,
+        LukEmojis.airona_angry,
+        LukEmojis.airona3,
+        LukEmojis.airona_grin,
+        LukEmojis.airona_laugh,
+        LukEmojis.airona_wauw,
+    ],
+    "tina": [
+        LukEmojis.tina,
+        LukEmojis.tina_smile,
+        LukEmojis.tina_wink,
+        LukEmojis.tina_grin,
+        LukEmojis.tina_laugh,
+        LukEmojis.tina_wauw,
+    ],
+    "basilisk": [
+        LukEmojis.airona,
+        LukEmojis.airona_angry,
+        LukEmojis.airona3,
+        LukEmojis.airona_grin,
+        LukEmojis.airona_laugh,
+        LukEmojis.airona_wauw,
+    ],
+    "kartgriff": [
+        LukEmojis.airona,
+        LukEmojis.airona_angry,
+        LukEmojis.airona3,
+        LukEmojis.airona_grin,
+        LukEmojis.airona_laugh,
+        LukEmojis.airona_wauw,
+    ],
+}
+
+
+class _RoleMapping(TypedDict):
+    id: str
+    name: str
+    role: str
+    emoji: PartialEmoji
+
+
+ROLE_MAPPING: dict[str, _RoleMapping] = {
+    # Classes
+    # DPS
+    "sb": {
+        "id": "sb",
+        "name": "Stormblade",
+        "role": "dps",
+        "emoji": LukEmojis.sb,
+    },
+    "fm": {
+        "id": "fm",
+        "name": "Frost Mage",
+        "role": "dps",
+        "emoji": LukEmojis.fm,
+    },
+    "wk": {
+        "id": "wk",
+        "name": "Wind Knight",
+        "role": "dps",
+        "emoji": LukEmojis.wk,
+    },
+    "mm": {
+        "id": "mm",
+        "name": "Marksman",
+        "role": "dps",
+        "emoji": LukEmojis.mm,
+    },
+    "tw": {
+        "id": "tw",
+        "name": "Twin Axe",
+        "role": "dps",
+        "emoji": LukEmojis.tw,
+    },
+    # Healer
+    "vo": {
+        "id": "vo",
+        "name": "Verdant Oracle",
+        "role": "healer",
+        "emoji": LukEmojis.vo,
+    },
+    "bp": {
+        "id": "bp",
+        "name": "Beat Performer",
+        "role": "healer",
+        "emoji": LukEmojis.bp,
+    },
+    # Tank
+    "sk": {
+        "id": "sk",
+        "name": "Shield Knight",
+        "role": "tank",
+        "emoji": LukEmojis.sk,
+    },
+    "hg": {
+        "id": "hg",
+        "name": "Heavy Guardian",
+        "role": "tank",
+        "emoji": LukEmojis.hg,
+    },
 }

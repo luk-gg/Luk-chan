@@ -55,6 +55,7 @@ class LukEmojis:
     fm = PartialEmoji.from_str("<:fm:1433580136669647021>")
     wk = PartialEmoji.from_str("<:wk:1433580123998781653>")
     mm = PartialEmoji.from_str("<:mm:1433580132546773022>")
+    tw = PartialEmoji.from_str("<:tw:1509970402942779472>")
 
     # Healer
     sup = PartialEmoji.from_str("<:sup:1447742632712212490>")

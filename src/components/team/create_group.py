@@ -1,5 +1,4 @@
 from datetime import timedelta
-from typing import TypedDict
 
 from dateutil.parser import parse
 from discord import (
@@ -8,7 +7,6 @@ from discord import (
     Interaction,
     Member,
     Message,
-    PartialEmoji,
     SelectOption,
     TextChannel,
     TextStyle,
@@ -18,11 +16,11 @@ from discord import (
 from discord.utils import format_dt
 
 from src._colors import LukColors
-from src._constants import PRESETS, TeamPreset
+from src._constants import IMAGINE_EMOJIS, PRESETS, ROLE_MAPPING, TeamPreset
 from src._emojis import LukEmojis
 from src._settings import config
 from src._utils import TIMEZONES, datetime_now
-from src.embeds.team.group_controller import IMAGINE_EMOJIS, GroupEmbedController
+from src.embeds.team.group_controller import GroupEmbedController
 
 
 class CreateGroupModal(ui.Modal):
@@ -271,68 +269,6 @@ class GroupView(ui.View):
         )
 
 
-class _RoleMapping(TypedDict):
-    id: str
-    name: str
-    role: str
-    emoji: PartialEmoji
-
-
-_role_mapping: dict[str, _RoleMapping] = {
-    # Classes
-    # DPS
-    "sb": {
-        "id": "sb",
-        "name": "Stormblade",
-        "role": "dps",
-        "emoji": LukEmojis.sb,
-    },
-    "fm": {
-        "id": "fm",
-        "name": "Frost Mage",
-        "role": "dps",
-        "emoji": LukEmojis.fm,
-    },
-    "wk": {
-        "id": "wk",
-        "name": "Wind Knight",
-        "role": "dps",
-        "emoji": LukEmojis.wk,
-    },
-    "mm": {
-        "id": "mm",
-        "name": "Marksman",
-        "role": "dps",
-        "emoji": LukEmojis.mm,
-    },
-    # Healer
-    "vo": {
-        "id": "vo",
-        "name": "Verdant Oracle",
-        "role": "healer",
-        "emoji": LukEmojis.vo,
-    },
-    "bp": {
-        "id": "bp",
-        "name": "Beat Performer",
-        "role": "healer",
-        "emoji": LukEmojis.bp,
-    },
-    # Tank
-    "sk": {
-        "id": "sk",
-        "name": "Shield Knight",
-        "role": "tank",
-        "emoji": LukEmojis.sk,
-    },
-    "hg": {
-        "id": "hg",
-        "name": "Heavy Guardian",
-        "role": "tank",
-        "emoji": LukEmojis.hg,
-    },
-}
-
 _role_map = {
     "dps": "Damage",
     "healer": "Support",
@@ -351,50 +287,20 @@ class JoinGroupView(ui.View):
         member: Member | User,
     ) -> str:
         user = controller.find_member(member)
-        if user:
-            user_role = user.role.split(":")[1]
-            airona = (
-                ""
-                if (user.airona is None)
-                else (
-                    f"Airona {
-                        IMAGINE_EMOJIS['airona'][user.airona].name.rsplit('A', 1)[1]
-                    }★"
-                )
-            )
 
-            tina = (
-                ""
-                if (user.tina is None)
-                else (
-                    f"Tina {IMAGINE_EMOJIS['tina'][user.tina].name.rsplit('A', 1)[1]}★"
-                )
-            )
-            basilisk = (
-                ""
-                if (user.basilisk is None)
-                else (
-                    f"Basilisk {IMAGINE_EMOJIS['basilisk'][user.basilisk].name.rsplit('A', 1)[1]}★"  # noqa: E501
-                )
-            )
+        if not user:
+            return "Missing user in group data."
 
-            return (
-                f"You have joined {controller.data.owner.name}'s group "
-                f'"{controller.data.name}" at {format_dt(controller.data.time, "F")} '
-                f"as {_role_mapping[user_role]['name']}{
-                    (
-                        ''
-                        if not user.airona and not user.tina and not user.basilisk
-                        else ' with '
-                    )
-                }"
-                f"{airona}{(' and ' if airona and tina else '')}{tina}{
-                    (' and ' if (airona or tina) and basilisk else '')
-                }{basilisk}."
-                f"{' You are also helping!' if user.help else ''}"
-            )
+        user_role = user.role.split(":")[1]
+        imagines = user.format_imagines(separator=" and ")
 
-        return "Missing user in group data."
+        return (
+            f"You have joined {controller.data.owner.name}'s group "
+            f'"{controller.data.name}" at {format_dt(controller.data.time, "F")} '
+            f"as {ROLE_MAPPING[user_role]['name']}"
+            f"{f' with {imagines}' if imagines else ''}."
+            f"{' You are also helping!' if user.help else ''}"
+        )
 
     @ui.select(
         placeholder="Select your role to join the group",
@@ -406,7 +312,7 @@ class JoinGroupView(ui.View):
                 emoji=role["emoji"],
                 value=id_,
             )
-            for id_, role in _role_mapping.items()
+            for id_, role in ROLE_MAPPING.items()
         ],
         custom_id="join_group_view:select_role",
     )
@@ -417,7 +323,7 @@ class JoinGroupView(ui.View):
     ) -> None:
         await interaction.response.defer()
 
-        selected_role = _role_mapping[select.values[0]]
+        selected_role = ROLE_MAPPING[select.values[0]]
         controller = GroupEmbedController.from_message(
             self.message.embeds[0],
             message_id=self.message.id,
@@ -456,30 +362,18 @@ class JoinGroupView(ui.View):
     ) -> None:
         await interaction.response.defer()
 
-        tina: int | None = None
-        airona: int | None = None
-        basilisk: int | None = None
+        imagines: dict[str, int | None] = dict.fromkeys(IMAGINE_EMOJIS)
 
         for value in select.values:
             name, index_str = value.rsplit("_", 1)
-            index = int(index_str)
-            if name == "tina":
-                tina = index
-            elif name == "airona":
-                airona = index
-            elif name == "basilisk":
-                basilisk = index
+            if name in imagines:
+                imagines[name] = int(index_str)
 
         controller = GroupEmbedController.from_message(
             self.message.embeds[0],
             message_id=self.message.id,
         )
-        controller.set_imagine(
-            member=interaction.user,
-            tina=tina,
-            airona=airona,
-            basilisk=basilisk,
-        )
+        controller.set_imagine(interaction.user, **imagines)
 
         await self.message.edit(embed=controller.embed)
         self.message.embeds[0] = controller.embed
