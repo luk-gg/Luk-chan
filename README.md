@@ -2,7 +2,7 @@
 
 A Discord bot for the **LUK.GG** gaming community, designed to enhance user experience with welcome messages, member management, and community features.
 
-![Python](https://img.shields.io/badge/Python-3.13-blue?logo=python)
+![Python](https://img.shields.io/badge/Python-3.12-blue?logo=python)
 ![Discord.py](https://img.shields.io/badge/Discord.py-2.6.3+-blue?logo=discord)
 ![License](https://img.shields.io/badge/License-MIT-green)
 
@@ -19,46 +19,39 @@ A Discord bot for the **LUK.GG** gaming community, designed to enhance user expe
 
 ### Prerequisites
 
-- Python 3.13
-- Discord Bot Token
-- PDM (Python Dependency Manager)
+- [uv](https://docs.astral.sh/uv/getting-started/installation/) for local development
+- Python 3.12 (uv can install it automatically)
+- Discord bot token and a MongoDB connection URI
 
 ### Installation
 
 1. **Clone the repository**
 
    ```bash
-   git clone https://github.com/luk-gg/luk-gg.bot.git
-   cd luk-gg.bot
+   git clone https://github.com/luk-gg/Luk-chan.git
+   cd Luk-chan
    ```
 
 2. **Install dependencies**
 
    ```bash
-   pip install pdm
-   pdm install
+   uv sync --locked
    ```
 
 3. **Configure environment**
 
    ```bash
    cp .env.example .env
-   # Edit .env and add your Discord bot token
+   # Edit .env and set TOKEN and MONGO_URI
    ```
 
 4. **Run the bot**
 
    ```bash
-   pdm run start
+   uv run --locked python main.py
    ```
 
-### Docker Deployment
-
-1. **Build and run with Docker Compose**
-
-   ```bash
-   docker-compose up -d
-   ```
+For container deployments, see [Docker Support](#-docker-support).
 
 ## ⚙️ Configuration
 
@@ -68,6 +61,7 @@ Create a `.env` file with the following variables:
 
 ```env
 TOKEN=your_discord_bot_token_here
+MONGO_URI=mongodb://localhost:27017
 API_URL=https://api.luk.gg
 GUILD_ID=862600196704829440
 ```
@@ -77,6 +71,7 @@ GUILD_ID=862600196704829440
 The bot configuration is managed through `src/_settings.py`:
 
 - **TOKEN**: Discord bot token (required)
+- **MONGO_URI**: MongoDB connection URI reachable from the bot (required)
 - **API_URL**: LUK.GG API endpoint
 - **GUILD_ID**: Target Discord server ID
 
@@ -114,22 +109,24 @@ src/
 1. **Create a new cog** in `src/cogs/commands/` or `src/cogs/events/`
 2. **Implement the setup function** for automatic loading
 3. **Add UI components** in `src/components/` if needed
-4. **Test locally** with `pdm run start`
+4. **Test locally** with `uv run --locked python main.py`
 
 ### Code Quality
 
 The project uses **Ruff** for linting and formatting:
 
 ```bash
-# Install dev dependencies
-pdm install --dev
+# Install dependencies, including Ruff
+uv sync --locked
 
 # Run linting
-ruff check src/
+uv run --locked ruff check src/
 
 # Format code
-ruff format src/
+uv run --locked ruff format src/
 ```
+
+When you change dependencies in `pyproject.toml`, run `uv lock` and commit both `pyproject.toml` and `uv.lock` so the Docker build uses the updated lockfile.
 
 ## 🎮 LUK.GG Community
 
@@ -163,6 +160,8 @@ This bot is specifically designed for the **LUK.GG** gaming community:
 
 ## 🐳 Docker Support
 
+The Dockerfile uses the official image with Python 3.12 and uv preinstalled. The build installs production dependencies from `uv.lock`, and the container starts `main.py` as a non-root user.
+
 ### Build Image
 
 ```bash
@@ -179,13 +178,13 @@ docker run -d --name luk-chan --env-file .env luk-chan
 
 ```bash
 # Start services
-docker-compose up -d
+docker compose up -d --build
 
 # View logs
-docker-compose logs -f
+docker compose logs -f
 
 # Stop services
-docker-compose down
+docker compose down
 ```
 
 ## 🤝 Contributing
