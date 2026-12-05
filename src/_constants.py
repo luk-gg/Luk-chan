@@ -214,3 +214,5 @@ ROLE_MAPPING: dict[str, _RoleMapping] = {
         "emoji": LukEmojis.hg,
     },
 }
+
+type LeaderboardRankingType = Literal["messages", "characters", "month"]

@@ -1,26 +1,28 @@
-from typing import Literal
+from typing import cast
 
 from discord import (
     AllowedMentions,
-    Embed,
     Interaction,
+    Member,
     Message,
-    User,
     app_commands,
     utils,
 )
 from discord.ext import commands
 
-from src._colors import LukColors
+from src._constants import LeaderboardRankingType
 from src._settings import config
-from src._utils import datetime_now, datetime_to_relative_past_string
-from src.db.leaderboard import LeaderboardDatabase, MonthlyLeaderboardEntry
+from src.components.leaderboard import LeaderboardView
+from src.db.leaderboard import LeaderboardDatabase
+from src.embeds.leaderboard.leaderboard_controller import LeaderboardEmbedController
 
 
 class LeaderboardCog(commands.Cog):
     leaderboard_group = app_commands.Group(
         name="leaderboard",
         description="Commands related to leaderboard.",
+        guild_only=True,
+        guild_ids=[config.GUILD_ID],
     )
 
     def __init__(self, bot: commands.Bot) -> None:
@@ -51,9 +53,9 @@ class LeaderboardCog(commands.Cog):
     async def leaderboard_user(
         self,
         interaction: Interaction,
-        member: User | None = None,
+        member: Member | None = None,
     ) -> None:
-        user = member or interaction.user
+        user = member or cast("Member", interaction.user)
 
         if user.bot:
             await interaction.response.send_message(
@@ -64,7 +66,12 @@ class LeaderboardCog(commands.Cog):
 
         await interaction.response.defer()
 
-        user_data = await self.leaderboard_db.get_user(str(user.id))
+        user_data = await self.leaderboard_db.get_user(
+            str(user.id),
+            register=True,
+            server_join_date=user.joined_at,
+            discord_account_date=user.created_at,
+        )
 
         if not user_data:
             await interaction.edit_original_response(
@@ -72,31 +79,8 @@ class LeaderboardCog(commands.Cog):
             )
             return
 
-        current_month = datetime_now().strftime("%Y-%m")
-        activity_points = user_data.monthly.get(
-            current_month,
-            MonthlyLeaderboardEntry(message=0, char=0, rank_message=0, rank_char=0),
-        )
-
-        embed = Embed(
-            description=(
-                f"### {user.mention}'s stats\n"
-                f"- {datetime_now().strftime('%B %Y')} activity points: "
-                f"{activity_points.message:,} (#{activity_points.rank_message:,})\n"
-                f"- Total messages sent: {user_data.message:,} "
-                f"(#{user_data.rank_message:,})\n"
-                f"- Total characters sent: {user_data.char:,} "
-                f"(#{user_data.rank_char:,})\n"
-                f"- Server join date: {user.joined_at.strftime('%B %d, %Y') if not isinstance(user, User) and user.joined_at else 'Unknown'}\n"  # noqa: E501
-                f"- Discord account age: "
-                f"{datetime_to_relative_past_string(user.created_at)}\n"
-            ),
-            colour=LukColors.primary_blue,
-        )
-        embed.set_thumbnail(url=user.display_avatar.url)
-
         await interaction.edit_original_response(
-            embed=embed,
+            embed=LeaderboardEmbedController.user_stats(user, user_data),
             allowed_mentions=AllowedMentions.none(),
         )
 
@@ -105,44 +89,22 @@ class LeaderboardCog(commands.Cog):
         description="Shows the top users in the message leaderboard.",
     )
     @app_commands.describe(
-        _type="The type of leaderboard to show (messages or characters).",
+        _type="Rank by total messages, total characters, or this month's messages.",
     )
     @app_commands.rename(_type="type")
     async def leaderboard_top(
         self,
         interaction: Interaction,
-        _type: Literal["messages", "characters"] = "messages",
+        _type: LeaderboardRankingType = "messages",
     ) -> None:
         await interaction.response.defer()
 
-        top_users = await self.leaderboard_db.get_top_users(limit=10, _type=_type)
-
-        if not top_users:
-            await interaction.edit_original_response(
-                content="No data available for the leaderboard.",
-            )
-            return
-
-        embed = Embed(
-            title=f"Top 10 users by {_type}",
-            colour=LukColors.primary_blue,
+        view = LeaderboardView(
+            self.leaderboard_db,
+            _type,
+            owner_id=interaction.user.id,
         )
-
-        embed.description = ""
-
-        strings: list[str] = []
-
-        for idx, user_data in enumerate(top_users, start=1):
-            stat_value = getattr(
-                user_data,
-                "message" if _type == "messages" else "char",
-            )
-            strings.append(
-                f"**{idx}.** <@{user_data.user_id}> - {stat_value:,} {_type}",
-            )
-
-        embed.description = "\n".join(strings)
-        await interaction.edit_original_response(embed=embed)
+        await view.send(interaction)
 
 
 async def setup(bot: commands.Bot) -> None:

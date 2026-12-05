@@ -1,6 +1,6 @@
 from typing import Any
 
-from pymongo import AsyncMongoClient
+from pymongo import AsyncMongoClient, ReturnDocument
 
 from src._settings import config
 
@@ -27,15 +27,37 @@ class Database:
     ) -> dict[str, Any] | None:
         return await self._collection.find_one(query)
 
+    async def count_documents(self, query: dict[str, Any]) -> int:
+        return await self._collection.count_documents(query)
+
+    async def find_one_and_update(
+        self,
+        query: dict[str, Any],
+        update: dict[str, Any] | list[dict[str, Any]],
+        *,
+        upsert: bool = False,
+        return_document: bool = ReturnDocument.BEFORE,
+    ) -> dict[str, Any] | None:
+        return await self._collection.find_one_and_update(
+            query,
+            update,
+            upsert=upsert,
+            return_document=return_document,
+        )
+
     async def find(
         self,
         query: dict[str, Any],
         sort: list[tuple[str, int]] | None = None,
         limit: int | None = None,
+        *,
+        skip: int = 0,
     ) -> list[dict[str, Any]]:
         cursor = self._collection.find(query)
         if sort:
             cursor = cursor.sort(sort)
+        if skip:
+            cursor = cursor.skip(skip)
         if limit is not None:
             cursor = cursor.limit(limit)
 
