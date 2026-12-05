@@ -76,6 +76,7 @@ class AdminCog(commands.Cog):
                     await self._leadeboard_db.update_user(
                         user_id=str(message.author.id),
                         message=message.content.strip(),
+                        date=message.created_at,
                     )
                     if message.author.id not in table[channel.id]:
                         table[channel.id][message.author.id] = 0
